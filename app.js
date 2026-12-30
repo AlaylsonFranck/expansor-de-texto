@@ -35,7 +35,7 @@
     extensaoAtiva: true,
     somAtivo: true,
     volumeSom: 0.6,
-    tipoSom: "clique-suave",
+    tipoSom: "tecla-mecanica",
     modoGatilho: "imediato",
     urlDashboardExterno: "",
     tema: "claro"
@@ -203,7 +203,7 @@
     }
     const volume = Math.min(1, Math.max(0, Number(opcoes.volume ?? estado.config.volumeSom ?? 0.6)));
     if (volume <= 0) return;
-    const tipo = opcoes.tipo || estado.config.tipoSom || "clique-suave";
+    const tipo = opcoes.tipo || estado.config.tipoSom || "tecla-mecanica";
 
     try {
       if (typeof desbloquearAudio === "function") {
@@ -224,78 +224,29 @@
       limitador.ratio.setValueAtTime(12, agora);
       limitador.connect(audioCtx.destination);
 
-      if (tipo === "tecla-mecanica") {
-        const duracao = 0.055;
-        const tamanhoBuffer = Math.floor(audioCtx.sampleRate * duracao);
-        const buffer = audioCtx.createBuffer(1, tamanhoBuffer, audioCtx.sampleRate);
-        const dados = buffer.getChannelData(0);
-        for (let i = 0; i < tamanhoBuffer; i++) {
-          const t = i / audioCtx.sampleRate;
-          const envelope = Math.exp(-t / 0.011);
-          dados[i] = (Math.random() * 2 - 1) * envelope * (t < 0.005 ? 1.8 : 1.0);
-        }
-        const fonte = audioCtx.createBufferSource();
-        fonte.buffer = buffer;
-        const filtro = audioCtx.createBiquadFilter();
-        filtro.type = "bandpass";
-        filtro.frequency.setValueAtTime(2200, agora);
-        filtro.Q.setValueAtTime(0.95, agora);
-        const ganho = audioCtx.createGain();
-        ganho.gain.setValueAtTime(volume * 2.8, agora);
-        ganho.gain.exponentialRampToValueAtTime(0.001, agora + duracao);
-        fonte.connect(filtro);
-        filtro.connect(ganho);
-        ganho.connect(limitador);
-        fonte.start(agora);
-        return;
+      // Som único: "tecla-mecanica" (Clique mecânico)
+      const duracao = 0.055;
+      const tamanhoBuffer = Math.floor(audioCtx.sampleRate * duracao);
+      const buffer = audioCtx.createBuffer(1, tamanhoBuffer, audioCtx.sampleRate);
+      const dados = buffer.getChannelData(0);
+      for (let i = 0; i < tamanhoBuffer; i++) {
+        const t = i / audioCtx.sampleRate;
+        const envelope = Math.exp(-t / 0.011);
+        dados[i] = (Math.random() * 2 - 1) * envelope * (t < 0.005 ? 1.8 : 1.0);
       }
-
-      if (tipo === "bip-curto") {
-        const osc = audioCtx.createOscillator();
-        const ganho = audioCtx.createGain();
-        osc.type = "triangle";
-        osc.frequency.setValueAtTime(980, agora);
-        osc.frequency.exponentialRampToValueAtTime(720, agora + 0.075);
-        ganho.gain.setValueAtTime(volume * 1.9, agora);
-        ganho.gain.exponentialRampToValueAtTime(0.001, agora + 0.08);
-        osc.connect(ganho);
-        ganho.connect(limitador);
-        osc.start(agora);
-        osc.stop(agora + 0.085);
-        return;
-      }
-
-      if (tipo === "pop-cristal") {
-        const osc = audioCtx.createOscillator();
-        const ganho = audioCtx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(520, agora);
-        osc.frequency.exponentialRampToValueAtTime(1260, agora + 0.065);
-        ganho.gain.setValueAtTime(volume * 2.2, agora);
-        ganho.gain.exponentialRampToValueAtTime(0.001, agora + 0.11);
-        osc.connect(ganho);
-        ganho.connect(limitador);
-        osc.start(agora);
-        osc.stop(agora + 0.115);
-        return;
-      }
-
-      // Padrão: "clique-suave" (alto, limpo e nítido)
-      const osc = audioCtx.createOscillator();
+      const fonte = audioCtx.createBufferSource();
+      fonte.buffer = buffer;
       const filtro = audioCtx.createBiquadFilter();
+      filtro.type = "bandpass";
+      filtro.frequency.setValueAtTime(2200, agora);
+      filtro.Q.setValueAtTime(0.95, agora);
       const ganho = audioCtx.createGain();
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(1050, agora);
-      osc.frequency.exponentialRampToValueAtTime(240, agora + 0.036);
-      filtro.type = "lowpass";
-      filtro.frequency.setValueAtTime(3800, agora);
-      ganho.gain.setValueAtTime(volume * 2.4, agora);
-      ganho.gain.exponentialRampToValueAtTime(0.001, agora + 0.04);
-      osc.connect(filtro);
+      ganho.gain.setValueAtTime(volume * 2.8, agora);
+      ganho.gain.exponentialRampToValueAtTime(0.001, agora + duracao);
+      fonte.connect(filtro);
       filtro.connect(ganho);
       ganho.connect(limitador);
-      osc.start(agora);
-      osc.stop(agora + 0.042);
+      fonte.start(agora);
     } catch (_erro) {
       // Silencioso
     }
@@ -1010,7 +961,7 @@
     const vol = Number(estado.config.volumeSom ?? 0.6);
     el.cfgVolumeSom.value = String(vol);
     el.valorVolume.textContent = `${Math.round(vol * 100)}%`;
-    el.cfgTipoSom.value = estado.config.tipoSom || "clique-suave";
+    el.cfgTipoSom.value = estado.config.tipoSom || "tecla-mecanica";
     el.cfgModoGatilho.value = estado.config.modoGatilho || "imediato";
     el.cfgUrlExterna.value = estado.config.urlDashboardExterno || "";
     abrirModal("modalConfig");
@@ -1297,10 +1248,10 @@
       try {
         const v = (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.getManifest)
           ? chrome.runtime.getManifest().version
-          : "2.1.2";
+          : "2.2.0";
         el.versaoApp.textContent = `v${v}`;
       } catch (_e) {
-        el.versaoApp.textContent = "v2.1.2";
+        el.versaoApp.textContent = "v2.2.0";
       }
     }
     await carregarDados();
