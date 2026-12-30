@@ -1285,10 +1285,10 @@
       try {
         const v = (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.getManifest)
           ? chrome.runtime.getManifest().version
-          : "2.1.0";
+          : "2.1.1";
         el.versaoApp.textContent = `v${v}`;
       } catch (_e) {
-        el.versaoApp.textContent = "v2.1.0";
+        el.versaoApp.textContent = "v2.1.1";
       }
     }
     await carregarDados();
