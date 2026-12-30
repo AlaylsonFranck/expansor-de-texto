@@ -201,45 +201,51 @@
       if (agoraMs - ultimoSomMs < 85) return;
       ultimoSomMs = agoraMs;
     }
-
     const volume = Math.min(1, Math.max(0, Number(opcoes.volume ?? estado.config.volumeSom ?? 0.6)));
     if (volume <= 0) return;
-
     const tipo = opcoes.tipo || estado.config.tipoSom || "clique-suave";
 
     try {
-      desbloquearAudio();
+      if (typeof desbloquearAudio === "function") {
+        desbloquearAudio();
+      } else {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (AudioContextClass) audioCtx = new AudioContextClass();
+        }
+        if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+      }
       if (!audioCtx) return;
-      const agora = audioCtx.currentTime;
 
-      const compressor = audioCtx.createDynamicsCompressor();
-      compressor.threshold.setValueAtTime(-12, agora);
-      compressor.knee.setValueAtTime(10, agora);
-      compressor.ratio.setValueAtTime(6, agora);
-      compressor.connect(audioCtx.destination);
+      const agora = audioCtx.currentTime;
+      const limitador = audioCtx.createDynamicsCompressor();
+      limitador.threshold.setValueAtTime(-1.5, agora);
+      limitador.knee.setValueAtTime(4, agora);
+      limitador.ratio.setValueAtTime(12, agora);
+      limitador.connect(audioCtx.destination);
 
       if (tipo === "tecla-mecanica") {
-        const duracao = 0.045;
+        const duracao = 0.055;
         const tamanhoBuffer = Math.floor(audioCtx.sampleRate * duracao);
         const buffer = audioCtx.createBuffer(1, tamanhoBuffer, audioCtx.sampleRate);
         const dados = buffer.getChannelData(0);
         for (let i = 0; i < tamanhoBuffer; i++) {
           const t = i / audioCtx.sampleRate;
-          const envelope = Math.exp(-t / 0.0085);
-          dados[i] = (Math.random() * 2 - 1) * envelope * (t < 0.004 ? 1.45 : 1.0);
+          const envelope = Math.exp(-t / 0.011);
+          dados[i] = (Math.random() * 2 - 1) * envelope * (t < 0.005 ? 1.8 : 1.0);
         }
         const fonte = audioCtx.createBufferSource();
         fonte.buffer = buffer;
         const filtro = audioCtx.createBiquadFilter();
         filtro.type = "bandpass";
-        filtro.frequency.setValueAtTime(2400, agora);
-        filtro.Q.setValueAtTime(1.1, agora);
+        filtro.frequency.setValueAtTime(2200, agora);
+        filtro.Q.setValueAtTime(0.95, agora);
         const ganho = audioCtx.createGain();
-        ganho.gain.setValueAtTime(volume * 1.4, agora);
+        ganho.gain.setValueAtTime(volume * 2.8, agora);
         ganho.gain.exponentialRampToValueAtTime(0.001, agora + duracao);
         fonte.connect(filtro);
         filtro.connect(ganho);
-        ganho.connect(compressor);
+        ganho.connect(limitador);
         fonte.start(agora);
         return;
       }
@@ -247,33 +253,49 @@
       if (tipo === "bip-curto") {
         const osc = audioCtx.createOscillator();
         const ganho = audioCtx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(920, agora);
-        osc.frequency.exponentialRampToValueAtTime(680, agora + 0.055);
-        ganho.gain.setValueAtTime(volume * 0.9, agora);
-        ganho.gain.exponentialRampToValueAtTime(0.001, agora + 0.058);
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(980, agora);
+        osc.frequency.exponentialRampToValueAtTime(720, agora + 0.075);
+        ganho.gain.setValueAtTime(volume * 1.9, agora);
+        ganho.gain.exponentialRampToValueAtTime(0.001, agora + 0.08);
         osc.connect(ganho);
-        ganho.connect(compressor);
+        ganho.connect(limitador);
         osc.start(agora);
-        osc.stop(agora + 0.06);
+        osc.stop(agora + 0.085);
         return;
       }
 
+      if (tipo === "pop-cristal") {
+        const osc = audioCtx.createOscillator();
+        const ganho = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(520, agora);
+        osc.frequency.exponentialRampToValueAtTime(1260, agora + 0.065);
+        ganho.gain.setValueAtTime(volume * 2.2, agora);
+        ganho.gain.exponentialRampToValueAtTime(0.001, agora + 0.11);
+        osc.connect(ganho);
+        ganho.connect(limitador);
+        osc.start(agora);
+        osc.stop(agora + 0.115);
+        return;
+      }
+
+      // Padrão: "clique-suave" (alto, limpo e nítido)
       const osc = audioCtx.createOscillator();
       const filtro = audioCtx.createBiquadFilter();
       const ganho = audioCtx.createGain();
       osc.type = "triangle";
-      osc.frequency.setValueAtTime(1100, agora);
-      osc.frequency.exponentialRampToValueAtTime(260, agora + 0.028);
+      osc.frequency.setValueAtTime(1050, agora);
+      osc.frequency.exponentialRampToValueAtTime(240, agora + 0.036);
       filtro.type = "lowpass";
-      filtro.frequency.setValueAtTime(3200, agora);
-      ganho.gain.setValueAtTime(volume * 1.15, agora);
-      ganho.gain.exponentialRampToValueAtTime(0.001, agora + 0.03);
+      filtro.frequency.setValueAtTime(3800, agora);
+      ganho.gain.setValueAtTime(volume * 2.4, agora);
+      ganho.gain.exponentialRampToValueAtTime(0.001, agora + 0.04);
       osc.connect(filtro);
       filtro.connect(ganho);
-      ganho.connect(compressor);
+      ganho.connect(limitador);
       osc.start(agora);
-      osc.stop(agora + 0.032);
+      osc.stop(agora + 0.042);
     } catch (_erro) {
       // Silencioso
     }
@@ -1263,10 +1285,10 @@
       try {
         const v = (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.getManifest)
           ? chrome.runtime.getManifest().version
-          : "2.0.0";
+          : "2.1.0";
         el.versaoApp.textContent = `v${v}`;
       } catch (_e) {
-        el.versaoApp.textContent = "v2.0.0";
+        el.versaoApp.textContent = "v2.1.0";
       }
     }
     await carregarDados();
