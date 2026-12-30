@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-tema="claro">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Expansor de Texto — by: Alaylson Franck</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="barra-topo">
+    <div class="topo-esquerda">
+      <div class="botoes-flutuantes">
+        <button type="button" class="fab-principal" id="btnNovoAtalho" title="Novo atalho" aria-label="Novo atalho">+</button>
+        <button type="button" class="fab-secundario" id="btnNovaPasta" title="Nova pasta" aria-label="Nova pasta">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"></path>
+            <line x1="12" y1="11" x2="12" y2="17"></line>
+            <line x1="9" y1="14" x2="15" y2="14"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="marca-bloco" id="btnVoltarInicio" title="Ir para o início">
+        <span class="marca-nome">Expansor de Texto</span>
+        <span class="marca-credito">by: Alaylson Franck</span>
+      </div>
+      <nav class="nav-topo">
+        <button type="button" class="link-topo" id="btnExportar">Exportar</button>
+        <button type="button" class="link-topo" id="btnImportar">Importar</button>
+        <button type="button" class="link-topo" id="btnConfiguracoes">Configurações</button>
+      </nav>
+      <input type="file" id="inputImportarArquivo" accept="application/json,.json" hidden>
+    </div>
+
+    <div class="topo-direita">
+      <div class="auth-area" id="authArea">
+        <span class="status-nuvem" id="statusNuvem" hidden></span>
+        <button type="button" class="btn-google" id="btnEntrarGoogle">Entrar com Google</button>
+        <div class="user-pill" id="userPill" hidden>
+          <img class="user-avatar" id="userAvatar" alt="Foto">
+          <span id="userNome"></span>
+          <button type="button" class="btn-sair" id="btnSairGoogle">Sair</button>
+        </div>
+      </div>
+      <span class="badge-total" id="contadorAtalhos">0 atalhos</span>
+      <div class="busca-topo-wrap">
+        <svg class="icone-busca" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle>
+          <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+        </svg>
+        <input
+          type="search"
+          id="buscaInput"
+          class="busca-topo"
+          placeholder="Buscar..."
+          autocomplete="off"
+          data-expandetexto-ignore="true"
+        >
+      </div>
+      <button type="button" class="btn-icone-topo" id="btnTema" title="Alternar tema Claro/Escuro" aria-label="Alternar tema">◐</button>
+    </div>
+  </header>
+
+  <div class="aviso-modo-local" id="avisoModoLocal" hidden>
+    Entre com sua conta <strong>Google</strong> no topo para salvar suas pastas e frases na nuvem automaticamente e sincronizar com a extensão em qualquer PC.
+  </div>
+
+  <main class="layout-principal">
+    <!-- BARRA LATERAL ESQUERDA: PASTAS E ATALHOS -->
+    <aside class="coluna-esquerda">
+      <div class="filtros-linha">
+        <button type="button" class="filtro-aba ativo" id="filtroTodos">Todos</button>
+        <button type="button" class="filtro-aba" id="filtroFavoritos">★ Favoritos</button>
+      </div>
+      <div class="arvore-pastas" id="arvorePastas"></div>
+      <div class="credito-lateral">Expansor de Texto · <strong>by: Alaylson Franck</strong><div class="versao-discreta" id="versaoApp">v2.0.0</div></div>
+    </aside>
+
+    <!-- ÁREA CENTRAL -->
+    <section class="coluna-central">
+      <div class="tela-inicio" id="telaInicio">
+        <h1>Bem-vindo ao Expansor de Texto</h1>
+        <p class="inicio-sub" id="textoDicaInicio">
+          Seus atalhos funcionam em <strong>qualquer site do navegador</strong>. Você também pode clicar com o botão direito em uma caixa de texto para escolher um atalho.
+        </p>
+
+        <textarea
+          id="areaTeste"
+          class="area-teste"
+          rows="8"
+          placeholder="Crie um atalho no botão + ao lado e teste digitando o comando aqui..."
+          data-expandetexto-ignore="true"
+        ></textarea>
+
+        <div class="inicio-rodape">
+          <span>Crie seu próximo atalho agora:</span>
+          <button type="button" class="btn-cyan-outline" id="btnNovoAtalhoInicio">+ Novo atalho</button>
+        </div>
+      </div>
+
+      <div class="editor-painel" id="editorCard" hidden>
+        <div class="editor-topo">
+          <div class="editor-meta">
+            <span class="etiqueta-modo" id="etiquetaModo">Novo atalho</span>
+            <span class="etiqueta-usos" id="etiquetaUsos">0 usos</span>
+          </div>
+          <div class="editor-acoes">
+            <button type="button" class="btn-estrela" id="btnFavoritoEditor" title="Favorito" aria-label="Favorito">☆</button>
+            <button type="button" class="btn-secundario" id="btnDuplicar">Duplicar</button>
+            <button type="button" class="btn-perigo" id="btnExcluir">Excluir</button>
+            <button type="button" class="btn-primario" id="btnSalvar">Salvar</button>
+          </div>
+        </div>
+
+        <div class="grade-campos">
+          <div class="campo-grupo">
+            <label for="campoTitulo">Nome</label>
+            <input type="text" id="campoTitulo" placeholder="Ex.: APRESENTAÇÃO" data-expandetexto-ignore="true">
+          </div>
+          <div class="campo-grupo">
+            <label for="campoComando">Comando</label>
+            <input type="text" id="campoComando" placeholder="Ex.: *ap" autocomplete="off" spellcheck="false" data-expandetexto-ignore="true">
+            <span class="erro-campo" id="erroComando" hidden></span>
+          </div>
+          <div class="campo-grupo">
+            <label for="campoPasta">Pasta</label>
+            <select id="campoPasta"></select>
+          </div>
+        </div>
+
+        <div class="campo-grupo campo-texto-wrap">
+          <label for="campoTexto">Texto da expansão</label>
+          <textarea
+            id="campoTexto"
+            rows="10"
+            placeholder="Digite o texto completo aqui... Quebras de linha e *negrito* são preservados."
+            data-expandetexto-ignore="true"
+          ></textarea>
+        </div>
+
+        <div class="barra-variaveis" id="listaVariaveis">
+          <span class="var-label">Inserir:</span>
+          <button type="button" class="chip-var" data-tag="{data}">{data}</button>
+          <button type="button" class="chip-var" data-tag="{hora}">{hora}</button>
+          <button type="button" class="chip-var" data-tag="{datahora}">{datahora}</button>
+          <button type="button" class="chip-var" data-tag="{clipboard}">{clipboard}</button>
+          <button type="button" class="chip-var" data-tag="{cursor}">{cursor}</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- COLUNA DIREITA SIMPLES -->
+    <aside class="coluna-direita">
+      <div class="card-dica">
+        <div class="card-dica-topo">
+          <span class="tag-dica">Dica</span>
+          <strong>Use variáveis dinâmicas</strong>
+        </div>
+        <p>
+          Inclua <code>{clipboard}</code> para colar o texto copiado, <code>{data}</code> para a data de hoje ou <code>{cursor}</code> para posicionar o cursor após expandir.
+        </p>
+      </div>
+
+      <div class="card-status">
+        <h3>Controles rápidos</h3>
+        <label class="linha-switch">
+          <span>Expansão ativa</span>
+          <input type="checkbox" id="quickAtiva">
+        </label>
+        <label class="linha-switch">
+          <span>Som de clique</span>
+          <input type="checkbox" id="quickSom">
+        </label>
+        <div class="info-gatilho" id="statusGatilhoCard">Gatilho: Imediato</div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- MODAL: CONFIGURAÇÕES -->
+  <div class="modal-overlay" id="modalConfig" hidden>
+    <div class="modal-caixa" role="dialog" aria-modal="true" aria-labelledby="tituloModalConfig">
+      <div class="modal-cabecalho">
+        <h3 id="tituloModalConfig">Configurações</h3>
+        <button type="button" class="btn-fechar-modal" data-fechar-modal="modalConfig" aria-label="Fechar">×</button>
+      </div>
+      <div class="modal-corpo">
+        <label class="linha-toggle">
+          <div>
+            <strong>Extensão ativa globalmente</strong>
+            <p>Liga ou desliga a expansão em todo o navegador.</p>
+          </div>
+          <input type="checkbox" id="cfgExtensaoAtiva">
+        </label>
+
+        <label class="linha-toggle">
+          <div>
+            <strong>Som de clique ao expandir</strong>
+            <p>Retorno sonoro offline via Web Audio API.</p>
+          </div>
+          <input type="checkbox" id="cfgSomAtivo">
+        </label>
+
+        <div class="campo-grupo">
+          <label for="cfgVolumeSom">Volume: <span id="valorVolume">60%</span></label>
+          <input type="range" id="cfgVolumeSom" min="0" max="1" step="0.05">
+        </div>
+
+        <div class="linha-som-teste">
+          <div class="campo-grupo flex-1">
+            <label for="cfgTipoSom">Tipo de som</label>
+            <select id="cfgTipoSom">
+              <option value="clique-suave">Clique suave</option>
+              <option value="tecla-mecanica">Tecla mecânica</option>
+              <option value="bip-curto">Bip curto</option>
+            </select>
+          </div>
+          <button type="button" class="btn-secundario" id="btnTestarSom">Testar som</button>
+        </div>
+
+        <div class="campo-grupo">
+          <label for="cfgModoGatilho">Modo de gatilho</label>
+          <select id="cfgModoGatilho">
+            <option value="imediato">Imediato ao concluir o comando</option>
+            <option value="espaco">Após Espaço / Tab / Enter</option>
+          </select>
+        </div>
+
+        <div class="campo-grupo">
+          <label for="cfgUrlExterna">URL de Dashboard externo (opcional)</label>
+          <input type="url" id="cfgUrlExterna" placeholder="https://meusite.com/expansor-de-texto" data-expandetexto-ignore="true">
+        </div>
+
+        <div class="zona-limpeza">
+          <button type="button" class="btn-perigo" id="btnLimparTudo">Apagar todos os atalhos</button>
+        </div>
+      </div>
+      <div class="modal-rodape">
+        <button type="button" class="btn-secundario" data-fechar-modal="modalConfig">Cancelar</button>
+        <button type="button" class="btn-primario" id="btnSalvarConfig">Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: PASTA -->
+  <div class="modal-overlay" id="modalPasta" hidden>
+    <div class="modal-caixa modal-pequeno" role="dialog" aria-modal="true" aria-labelledby="tituloModalPasta">
+      <div class="modal-cabecalho">
+        <h3 id="tituloModalPasta">Nova pasta</h3>
+        <button type="button" class="btn-fechar-modal" data-fechar-modal="modalPasta" aria-label="Fechar">×</button>
+      </div>
+      <div class="modal-corpo">
+        <div class="campo-grupo">
+          <label for="inputNomePasta">Nome da pasta</label>
+          <input type="text" id="inputNomePasta" placeholder="Ex.: ATENDIMENTO" data-expandetexto-ignore="true">
+        </div>
+      </div>
+      <div class="modal-rodape">
+        <button type="button" class="btn-secundario" data-fechar-modal="modalPasta">Cancelar</button>
+        <button type="button" class="btn-primario" id="btnConfirmarPasta">Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CONFIRMAÇÃO -->
+  <div class="modal-overlay" id="modalConfirmacao" hidden>
+    <div class="modal-caixa modal-pequeno" role="dialog" aria-modal="true" aria-labelledby="tituloConfirmacao">
+      <div class="modal-cabecalho">
+        <h3 id="tituloConfirmacao">Confirmar</h3>
+        <button type="button" class="btn-fechar-modal" data-fechar-modal="modalConfirmacao" aria-label="Fechar">×</button>
+      </div>
+      <div class="modal-corpo">
+        <p id="textoConfirmacao">Tem certeza?</p>
+      </div>
+      <div class="modal-rodape">
+        <button type="button" class="btn-secundario" id="btnCancelarConfirmacao">Cancelar</button>
+        <button type="button" class="btn-perigo" id="btnOkConfirmacao">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: IMPORTAÇÃO -->
+  <div class="modal-overlay" id="modalImportacao" hidden>
+    <div class="modal-caixa modal-pequeno" role="dialog" aria-modal="true" aria-labelledby="tituloImportacao">
+      <div class="modal-cabecalho">
+        <h3 id="tituloImportacao">Importar JSON</h3>
+        <button type="button" class="btn-fechar-modal" data-fechar-modal="modalImportacao" aria-label="Fechar">×</button>
+      </div>
+      <div class="modal-corpo">
+        <p id="resumoImportacao"></p>
+      </div>
+      <div class="modal-rodape">
+        <button type="button" class="btn-secundario" data-fechar-modal="modalImportacao">Cancelar</button>
+        <button type="button" class="btn-primario" id="btnImportarMesclar">Mesclar</button>
+        <button type="button" class="btn-perigo" id="btnImportarSubstituir">Substituir tudo</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
