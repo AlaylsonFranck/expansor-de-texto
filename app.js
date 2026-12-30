@@ -348,6 +348,18 @@
     } catch (_erro) {}
   }
 
+  window.addEventListener("message", (evento) => {
+    if (evento.source !== window) return;
+    const msg = evento.data;
+    if (msg && msg.origem === "EXPANSOR_EXTENSAO" && msg.tipo === "PEDIR_SINCRONIZACAO") {
+      notificarExtensao({
+        config: estado.config,
+        pastas: estado.pastas,
+        atalhos: estado.atalhos
+      });
+    }
+  });
+
   function atualizarStatusNuvem(texto) {
     if (!el.statusNuvem) return;
     if (!texto) {
@@ -1285,10 +1297,10 @@
       try {
         const v = (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.getManifest)
           ? chrome.runtime.getManifest().version
-          : "2.1.1";
+          : "2.1.2";
         el.versaoApp.textContent = `v${v}`;
       } catch (_e) {
-        el.versaoApp.textContent = "v2.1.1";
+        el.versaoApp.textContent = "v2.1.2";
       }
     }
     await carregarDados();
